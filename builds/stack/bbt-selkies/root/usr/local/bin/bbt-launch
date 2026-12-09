@@ -1,0 +1,30 @@
+#!/bin/bash
+set -euo pipefail
+
+DIST_DIR="/opt/biglybt-dist"
+INSTALL_DIR="$HOME/.bbt-install"
+DESKTOP_FILE="$HOME/Desktop/biglybt.desktop"
+
+# Sync seed distribution into writable $HOME/.bbt-install only on first run or image version bump,
+# so BiglyBT's in-app self-updates inside $HOME/.bbt-install survive container restarts.
+if [ ! -d "$INSTALL_DIR" ] || [ ! -f "$INSTALL_DIR/VERSION" ] || ! diff -q "$DIST_DIR/VERSION" "$INSTALL_DIR/VERSION" > /dev/null 2>&1; then
+    echo "[BiglyBT] Syncing distribution from $DIST_DIR to $INSTALL_DIR..."
+    mkdir -p "$INSTALL_DIR"
+    rsync -a "$DIST_DIR/biglybt/" "$INSTALL_DIR/"
+    cp "$DIST_DIR/VERSION" "$INSTALL_DIR/VERSION"
+fi
+
+# Keep a desktop shortcut so the user can double-click to launch/restart BiglyBT on the minimal desktop.
+mkdir -p "$HOME/Desktop"
+cat > "$DESKTOP_FILE" << DESKTOP
+[Desktop Entry]
+Type=Application
+Name=BiglyBT
+Exec=/usr/local/bin/bbt-launch
+Icon=$INSTALL_DIR/biglybt.png
+Terminal=false
+Categories=Network;P2P;
+DESKTOP
+chmod +x "$DESKTOP_FILE"
+
+exec "$INSTALL_DIR/biglybt" "$@"

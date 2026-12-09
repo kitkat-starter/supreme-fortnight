@@ -1,2 +1,2 @@
 #!/bin/bash
-/usr/bin/biglybt
+/usr/local/bin/bbt-launch &

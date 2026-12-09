@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=BiglyBT
+Exec=/usr/local/bin/bbt-launch
+Icon=/opt/biglybt-dist/biglybt/biglybt.png
+Terminal=false
+Categories=Network;P2P;

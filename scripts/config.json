@@ -9,7 +9,11 @@
           "cron": "30 5 * * 5"
         }
       ],
-      "extraScanFiles": ["php-fpm/scripts/*", "aria2/scripts/*"]
+      "extraScanFiles": [
+        "php-fpm/scripts/*",
+        "aria2/scripts/*",
+        "bbt-selkies/root/**"
+      ]
     },
     {
       "path": "builds/pter-java",

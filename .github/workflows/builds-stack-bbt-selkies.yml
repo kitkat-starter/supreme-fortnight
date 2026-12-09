@@ -5,6 +5,7 @@ on:
       - builds/stack/bbt-selkies/Dockerfile
       - builds/stack/bbt-selkies/entrypoint.sh
       - .github/workflows/builds-stack-bbt-selkies.yml
+      - builds/stack/bbt-selkies/root/**
   schedule:
     - cron: 30 5 * * 5
   workflow_dispatch: {}
