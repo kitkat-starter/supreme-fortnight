@@ -14,4 +14,5 @@ e2e.log
 
 image-syncer
 image-syncer*
+.image-syncer-cache/
 .omo/run-continuation

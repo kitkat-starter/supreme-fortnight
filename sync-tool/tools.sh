@@ -1,11 +1,10 @@
 #!/bin/bash
-# wget -c https://github.com/AliyunContainerService/image-syncer/releases/download/v1.5.4/image-syncer-v1.5.4-linux-amd64.tar.gz -O - | tar -xvz image-syncer
+set -euo pipefail
 
-curl https://api.github.com/repos/AliyunContainerService/image-syncer/releases/latest \
-    | grep browser_download_url \
-    | grep linux-amd64 \
-    | grep -v md5 \
-    | cut -d '"' -f 4 \
-    | wget -O image-syncer.tar.gz -i -
+TAG="${IMAGE_SYNCER_TAG:-dev}"
+ARCH="${IMAGE_SYNCER_ARCH:-linux-amd64}"
+URL="https://github.com/chisaato/image-syncer/releases/download/${TAG}/image-syncer-${TAG}-${ARCH}.tar.gz"
 
+curl -fsSL -o image-syncer.tar.gz "${URL}"
 tar -xvzf image-syncer.tar.gz image-syncer
+chmod +x ./image-syncer

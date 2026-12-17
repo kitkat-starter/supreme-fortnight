@@ -27,8 +27,15 @@ jobs:
         uses: actions/checkout@v7
       - name: 准备同步工具
         run: bash ./sync-tool/tools.sh
+      - name: 恢复 p37 同步缓存
+        uses: actions/cache@v6
+        with:
+          path: .image-syncer-cache/p37.json
+          key: image-syncer-p37-${{ github.run_id }}
+          restore-keys: |
+            image-syncer-p37-
       - name: 同步 p37 镜像
-        run: ./image-syncer -r 5 --proc 20 --auth ./sync-tool/auth-sync.json --images sync/p37.yml
+        run: ./image-syncer -r 5 --proc 20 --blob-proc 10 --cache-file .image-syncer-cache/p37.json --cache-mode digest --cache-ttl 168h --auth ./sync-tool/auth-sync.json --images sync/p37.yml
   sync-images-other:
     runs-on: ubuntu-latest
     steps:
@@ -36,5 +43,12 @@ jobs:
         uses: actions/checkout@v7
       - name: 准备同步工具
         run: bash ./sync-tool/tools.sh
+      - name: 恢复其他同步缓存
+        uses: actions/cache@v6
+        with:
+          path: .image-syncer-cache/other.json
+          key: image-syncer-other-${{ github.run_id }}
+          restore-keys: |
+            image-syncer-other-
       - name: 同步其他镜像
-        run: ./image-syncer -r 5 --proc 20 --auth ./sync-tool/auth-sync.json --images sync/other.yml
+        run: ./image-syncer -r 5 --proc 20 --blob-proc 10 --cache-file .image-syncer-cache/other.json --cache-mode digest --cache-ttl 168h --auth ./sync-tool/auth-sync.json --images sync/other.yml
