@@ -21,36 +21,22 @@ permissions:
 # 任务
 jobs:
   sync-images-p37:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, image-syncer]
     timeout-minutes: 90
     steps:
       - name: 检出代码
         uses: actions/checkout@v7
       - name: 准备同步工具
         run: bash ./sync-tool/tools.sh
-      - name: 恢复 p37 同步缓存
-        uses: actions/cache@v6
-        with:
-          path: .image-syncer-cache/p37.json
-          key: image-syncer-p37-${{ github.run_id }}
-          restore-keys: |
-            image-syncer-p37-
       - name: 同步 p37 镜像
-        run: ./image-syncer -r 5 --upload-retries 3 --proc 16 --blob-proc 6 --mem-buffer-limit 2GiB --mem-blob-max 128MiB --disk-buffer-limit 8GiB --progress-interval 15s --heartbeat-interval 30s --stall-timeout 90s --cache-file .image-syncer-cache/p37.json --cache-mode digest --cache-ttl 168h --auth ./sync-tool/auth-sync.json --images sync/p37.yml
+        run: ./image-syncer -r 5 --upload-retries 3 --proc "${SYNCER_PROC:-4}" --blob-proc "${SYNCER_BLOB_PROC:-2}" --pull-threads "${SYNCER_PULL_THREADS:-6}" --pull-chunk-size "${SYNCER_PULL_CHUNK_SIZE:-8MiB}" --mem-buffer-limit "${SYNCER_MEM_LIMIT:-0}" --mem-blob-max "${SYNCER_MEM_BLOB_MAX:-0}" --disk-buffer-limit "${SYNCER_DISK_LIMIT:-4GiB}" ${SYNCER_TEMP_DIR:+--temp-dir "$SYNCER_TEMP_DIR"} ${SYNCER_REGISTRIES_CONF:+--registries-conf "$SYNCER_REGISTRIES_CONF"} --cache-file "${SYNCER_CACHE_DIR:-.image-syncer-cache}/p37.json" --cache-mode digest --cache-ttl 168h --progress-interval 15s --heartbeat-interval 30s --stall-timeout 90s --auth ./sync-tool/auth-sync.json --images sync/p37.yml
   sync-images-other:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, image-syncer]
     timeout-minutes: 90
     steps:
       - name: 检出代码
         uses: actions/checkout@v7
       - name: 准备同步工具
         run: bash ./sync-tool/tools.sh
-      - name: 恢复其他同步缓存
-        uses: actions/cache@v6
-        with:
-          path: .image-syncer-cache/other.json
-          key: image-syncer-other-${{ github.run_id }}
-          restore-keys: |
-            image-syncer-other-
       - name: 同步其他镜像
-        run: ./image-syncer -r 5 --upload-retries 3 --proc 16 --blob-proc 6 --mem-buffer-limit 2GiB --mem-blob-max 128MiB --disk-buffer-limit 8GiB --progress-interval 15s --heartbeat-interval 30s --stall-timeout 90s --cache-file .image-syncer-cache/other.json --cache-mode digest --cache-ttl 168h --auth ./sync-tool/auth-sync.json --images sync/other.yml
+        run: ./image-syncer -r 5 --upload-retries 3 --proc "${SYNCER_PROC:-4}" --blob-proc "${SYNCER_BLOB_PROC:-2}" --pull-threads "${SYNCER_PULL_THREADS:-6}" --pull-chunk-size "${SYNCER_PULL_CHUNK_SIZE:-8MiB}" --mem-buffer-limit "${SYNCER_MEM_LIMIT:-0}" --mem-blob-max "${SYNCER_MEM_BLOB_MAX:-0}" --disk-buffer-limit "${SYNCER_DISK_LIMIT:-4GiB}" ${SYNCER_TEMP_DIR:+--temp-dir "$SYNCER_TEMP_DIR"} ${SYNCER_REGISTRIES_CONF:+--registries-conf "$SYNCER_REGISTRIES_CONF"} --cache-file "${SYNCER_CACHE_DIR:-.image-syncer-cache}/other.json" --cache-mode digest --cache-ttl 168h --progress-interval 15s --heartbeat-interval 30s --stall-timeout 90s --auth ./sync-tool/auth-sync.json --images sync/other.yml
