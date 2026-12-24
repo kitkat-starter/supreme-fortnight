@@ -59,9 +59,9 @@ jobs:
 
           if [ ! -x "$SYNCER" ]; then SYNCER="$(command -v image-syncer)"; fi
 
-          AUTH_FILE="$(mktemp)"
+          AUTH_FILE="$(mktemp --suffix=.json)"
 
-          IMAGES_FILE="$(mktemp)"
+          IMAGES_FILE="$(mktemp --suffix=.yaml)"
 
           trap 'rm -f "$AUTH_FILE" "$IMAGES_FILE"' EXIT
 
