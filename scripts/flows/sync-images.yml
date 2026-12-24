@@ -1,6 +1,6 @@
 name: 同步容器镜像
 
-# 触发条件：在 push 到 master 分支后
+# 触发条件：push、手动触发或每 4 小时定时同步
 on:
   push:
   workflow_dispatch: {}
@@ -21,22 +21,22 @@ permissions:
 # 任务
 jobs:
   sync-images-p37:
-    runs-on: [self-hosted, image-syncer]
-    timeout-minutes: 90
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: 检出代码
         uses: actions/checkout@v7
-      - name: 准备同步工具
-        run: bash ./sync-tool/tools.sh
-      - name: 同步 p37 镜像
-        run: ./image-syncer -r 5 --upload-retries 3 --proc "${SYNCER_PROC:-4}" --blob-proc "${SYNCER_BLOB_PROC:-2}" --pull-threads "${SYNCER_PULL_THREADS:-6}" --pull-chunk-size "${SYNCER_PULL_CHUNK_SIZE:-8MiB}" --mem-buffer-limit "${SYNCER_MEM_LIMIT:-0}" --mem-blob-max "${SYNCER_MEM_BLOB_MAX:-0}" --disk-buffer-limit "${SYNCER_DISK_LIMIT:-4GiB}" ${SYNCER_TEMP_DIR:+--temp-dir "$SYNCER_TEMP_DIR"} ${SYNCER_REGISTRIES_CONF:+--registries-conf "$SYNCER_REGISTRIES_CONF"} --cache-file "${SYNCER_CACHE_DIR:-.image-syncer-cache}/p37.json" --cache-mode digest --cache-ttl 168h --progress-interval 15s --heartbeat-interval 30s --stall-timeout 90s --auth ./sync-tool/auth-sync.json --images sync/p37.yml
+      - name: 触发 Woodpecker 接力同步 (p37)
+        env:
+          WPK_TOKEN: ${{ secrets.WPK_TOKEN }}
+        run: python3 ./sync-tool/trigger-woodpecker.py sync/p37.yml
   sync-images-other:
-    runs-on: [self-hosted, image-syncer]
-    timeout-minutes: 90
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: 检出代码
         uses: actions/checkout@v7
-      - name: 准备同步工具
-        run: bash ./sync-tool/tools.sh
-      - name: 同步其他镜像
-        run: ./image-syncer -r 5 --upload-retries 3 --proc "${SYNCER_PROC:-4}" --blob-proc "${SYNCER_BLOB_PROC:-2}" --pull-threads "${SYNCER_PULL_THREADS:-6}" --pull-chunk-size "${SYNCER_PULL_CHUNK_SIZE:-8MiB}" --mem-buffer-limit "${SYNCER_MEM_LIMIT:-0}" --mem-blob-max "${SYNCER_MEM_BLOB_MAX:-0}" --disk-buffer-limit "${SYNCER_DISK_LIMIT:-4GiB}" ${SYNCER_TEMP_DIR:+--temp-dir "$SYNCER_TEMP_DIR"} ${SYNCER_REGISTRIES_CONF:+--registries-conf "$SYNCER_REGISTRIES_CONF"} --cache-file "${SYNCER_CACHE_DIR:-.image-syncer-cache}/other.json" --cache-mode digest --cache-ttl 168h --progress-interval 15s --heartbeat-interval 30s --stall-timeout 90s --auth ./sync-tool/auth-sync.json --images sync/other.yml
+      - name: 触发 Woodpecker 接力同步 (other)
+        env:
+          WPK_TOKEN: ${{ secrets.WPK_TOKEN }}
+        run: python3 ./sync-tool/trigger-woodpecker.py sync/other.yml
