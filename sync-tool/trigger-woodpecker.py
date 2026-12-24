@@ -27,6 +27,21 @@ def parse_mappings(path: str) -> dict[str, str]:
     return mappings
 
 
+def build_pipeline_message(cache_name: str, mappings: dict[str, str]) -> str:
+    sources = list(mappings.keys())
+    if len(sources) == 1:
+        summary = sources[0]
+    else:
+        preview = ", ".join(sources[:2])
+        if len(sources) > 2:
+            preview += f", +{len(sources) - 2} more"
+        summary = f"{len(sources)} images ({preview})"
+
+    run_id = os.environ.get("GITHUB_RUN_ID", "").strip()
+    suffix = f" [GH #{run_id}]" if run_id else ""
+    return f"sync [{cache_name}] {summary}{suffix}"
+
+
 def trigger_pipeline(
     server: str,
     repo_id: str,
@@ -37,9 +52,11 @@ def trigger_pipeline(
     retries: int = 3,
 ) -> dict:
     url = f"{server.rstrip('/')}/api/repos/{repo_id}/pipelines"
+    message = build_pipeline_message(cache_name, mappings)
     payload = json.dumps(
         {
             "branch": branch,
+            "message": message,
             "variables": {
                 "SYNC_IMAGES": json.dumps(mappings, separators=(",", ":")),
                 "CACHE_NAME": cache_name,
