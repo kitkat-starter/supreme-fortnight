@@ -12,7 +12,6 @@ import {
   workflowMain,
   buildJob,
   syncJob,
-  buildSyncCommand,
   type WorkflowMain,
   type Job,
 } from "./workflow";
@@ -91,14 +90,12 @@ function genBuildJob(wf: WorkflowConfig): Job {
   return job;
 }
 
-/** 填充 sync-back job：needs 指向 build，内联映射与鉴权配置，免 checkout 与在线下载 */
-function genSyncJob(scan: ScanConfig, tag: string, wf: WorkflowConfig): Job {
+/** 填充 sync-back job：needs 指向 build，委托仓库内 sync-tool/sync.sh 执行 */
+function genSyncJob(wf: WorkflowConfig): Job {
   const job = syncJob();
   job.needs = [wf.buildJobName];
-  job.steps[job.steps.length - 1].run = buildSyncCommand(
-    `${scan.registry}:${tag}`,
-    `${scan.mirror}:${tag}`,
-  );
+  job.steps[job.steps.length - 1].run =
+    `bash ./sync-tool/sync.sh ${wf.syncConfigFile}`;
   return job;
 }
 
@@ -130,7 +127,7 @@ for (const scan of config.paths) {
 
     const main = genWorkflowMain(scan, cfg);
     main.jobs[cfg.buildJobName] = genBuildJob(cfg);
-    main.jobs["sync-back"] = genSyncJob(scan, tag, cfg);
+    main.jobs["sync-back"] = genSyncJob(cfg);
 
     writeFileSync(cfg.workflowFileName, YAML.stringify(main));
     writeFileSync(cfg.syncConfigFile, YAML.stringify(genSyncConfig(scan, tag)));

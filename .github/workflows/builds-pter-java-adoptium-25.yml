@@ -51,46 +51,7 @@ jobs:
     needs:
       - build-builds-pter-java-adoptium-25
     steps:
+      - name: 检出代码
+        uses: actions/checkout@v7
       - name: 搬回国内
-        run: >-
-          set -euo pipefail
-
-          SYNCER="${SYNCER_BIN:-/opt/syncer/image-syncer}"
-
-          if [ ! -x "$SYNCER" ]; then SYNCER="$(command -v image-syncer)"; fi
-
-          AUTH_FILE="$(mktemp --suffix=.json)"
-
-          IMAGES_FILE="$(mktemp --suffix=.yaml)"
-
-          trap 'rm -f "$AUTH_FILE" "$IMAGES_FILE"' EXIT
-
-          cat <<'EOF' > "$AUTH_FILE"
-
-          {
-            "ccr.ccs.tencentyun.com": { "username": "${TKE_USERNAME}", "password": "${TKE_PASSWORD}" },
-            "ghcr.io": { "username": "${GHCR_USERNAME}", "password": "${GHCR_PASSWORD}" },
-            "registry.hub.docker.com": { "username": "${HUB_USERNAME}", "password": "${HUB_PASSWORD}" }
-          }
-
-          EOF
-
-          cat <<'EOF' > "$IMAGES_FILE"
-
-          ghcr.io/chisaato/pter-java:adoptium-25:
-          ccr.ccs.tencentyun.com/cpdd/jva:adoptium-25
-
-          EOF
-
-          "$SYNCER" -r 5 --upload-retries 3 --proc "${SYNCER_PROC:-4}"
-          --blob-proc "${SYNCER_BLOB_PROC:-2}" --pull-threads
-          "${SYNCER_PULL_THREADS:-6}" --pull-chunk-size
-          "${SYNCER_PULL_CHUNK_SIZE:-8MiB}" --mem-buffer-limit
-          "${SYNCER_MEM_LIMIT:-0}" --mem-blob-max "${SYNCER_MEM_BLOB_MAX:-0}"
-          --disk-buffer-limit "${SYNCER_DISK_LIMIT:-4GiB}"
-          ${SYNCER_TEMP_DIR:+--temp-dir "$SYNCER_TEMP_DIR"}
-          ${SYNCER_REGISTRIES_CONF:+--registries-conf "$SYNCER_REGISTRIES_CONF"}
-          ${SYNCER_CACHE_DIR:+--cache-file "$SYNCER_CACHE_DIR/sync-back.json"
-          --cache-mode digest --cache-ttl 168h} --progress-interval 15s
-          --heartbeat-interval 30s --stall-timeout 90s --auth "$AUTH_FILE"
-          --images "$IMAGES_FILE"
+        run: bash ./sync-tool/sync.sh builds/pter-java/adoptium-25.yml
