@@ -1,10 +1,43 @@
-# 接下来是他们新的镜像
-ghcr.io/pterodactyl/yolks: ccr.ccs.tencentyun.com/pterodactyl/yolks
-ghcr.io/pterodactyl/games: ccr.ccs.tencentyun.com/pterodactyl/games
-ghcr.io/pterodactyl/installers: ccr.ccs.tencentyun.com/pterodactyl/installers
-# 其中一位作者自己的
-# 已经达到腾讯云上限,不同步此仓库
-# ghcr.io/parkervcp/yolks: ccr.ccs.tencentyun.com/pterodactyl/yolks-parkervcp
-ghcr.io/parkervcp/games: ccr.ccs.tencentyun.com/pterodactyl/games-parkervcp
-ghcr.io/parkervcp/installers: ccr.ccs.tencentyun.com/pterodactyl/installers-parkervcp
-ghcr.io/parkervcp/steamcmd: ccr.ccs.tencentyun.com/pterodactyl/steamcmd-parkervcp
+# Pterodactyl 官方
+ghcr.io/pterodactyl/yolks:
+  target: ccr.ccs.tencentyun.com/pterodactyl/yolks
+  include:
+    - "^wine_"
+    - "^box64$"
+  prune: true
+
+ghcr.io/pterodactyl/games:
+  target: ccr.ccs.tencentyun.com/pterodactyl/games
+  prune: true
+
+ghcr.io/pterodactyl/installers:
+  target: ccr.ccs.tencentyun.com/pterodactyl/installers
+  prune: true
+
+ghcr.io/pterodactyl/steamcmd:
+  target: ccr.ccs.tencentyun.com/pterodactyl/steamcmd
+  prune: true
+
+# ParkerVCP / Pelican-Eggs 社区
+ghcr.io/parkervcp/yolks:
+  target: ccr.ccs.tencentyun.com/pterodactyl/yolks-parkervcp
+  include:
+    - "^wine_"
+    - "^box64$"
+    - "^games_"
+    - "^voice_"
+  prune: true
+
+ghcr.io/parkervcp/games:
+  target: ccr.ccs.tencentyun.com/pterodactyl/games-parkervcp
+  prune: true
+
+ghcr.io/parkervcp/installers:
+  target: ccr.ccs.tencentyun.com/pterodactyl/installers-parkervcp
+  exclude:
+    - "^java_"
+  prune: true
+
+ghcr.io/parkervcp/steamcmd:
+  target: ccr.ccs.tencentyun.com/pterodactyl/steamcmd-parkervcp
+  prune: true
