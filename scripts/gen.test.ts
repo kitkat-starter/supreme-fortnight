@@ -4,7 +4,7 @@ import type { ScanConfig } from "./lib/types";
 
 const scan: ScanConfig = {
   path: "builds/stack",
-  registry: "ghcr.io/kitkat-starter/stack",
+  registry: "ghcr.io/chisaato/stack",
   mirror: "ccr.ccs.tencentyun.com/karasu/stck",
   schedule: [{ cron: "30 5 * * 5" }],
   extraScanFiles: ["php-fpm/scripts/*"],
@@ -13,8 +13,7 @@ const scan: ScanConfig = {
 describe("gen 纯函数", () => {
   test("genSyncConfig 生成 registry:tag -> mirror:tag 映射", () => {
     expect(genSyncConfig(scan, "1.0")).toEqual({
-      "ghcr.io/kitkat-starter/stack:1.0":
-        "ccr.ccs.tencentyun.com/karasu/stck:1.0",
+      "ghcr.io/chisaato/stack:1.0": "ccr.ccs.tencentyun.com/karasu/stck:1.0",
     });
   });
 

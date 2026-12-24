@@ -2,7 +2,7 @@
   "paths": [
     {
       "path": "builds/stack",
-      "registry": "ghcr.io/kitkat-starter/stack",
+      "registry": "ghcr.io/chisaato/stack",
       "mirror": "ccr.ccs.tencentyun.com/karasu/stck",
       "schedule": [
         {
@@ -17,7 +17,7 @@
     },
     {
       "path": "builds/pter-java",
-      "registry": "ghcr.io/kitkat-starter/pter-java",
+      "registry": "ghcr.io/chisaato/pter-java",
       "mirror": "ccr.ccs.tencentyun.com/cpdd/jva",
       "schedule": [
         {

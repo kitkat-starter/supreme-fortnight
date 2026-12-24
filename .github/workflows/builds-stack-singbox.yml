@@ -39,13 +39,14 @@ jobs:
           context: builds/stack/singbox
           file: builds/stack/singbox/Dockerfile
           push: true
-          tags: ghcr.io/kitkat-starter/stack:singbox
+          tags: ghcr.io/chisaato/stack:singbox
           outputs: type=image,push=true,compression=zstd,compression-level=3
           cache-from: type=gha
           cache-to: type=gha,mode=max
           platforms: linux/amd64,linux/arm64
   sync-back:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     needs:
       - build-builds-stack-singbox
     steps:
@@ -54,5 +55,7 @@ jobs:
       - name: 准备同步工具
         run: bash ./sync-tool/tools.sh
       - name: 搬回国内
-        run: ./image-syncer -r 5 --proc 16 --auth ./sync-tool/auth.json --images
-          builds/stack/singbox/singbox.yml
+        run: ./image-syncer -r 5 --upload-retries 3 --proc 8 --blob-proc 4
+          --mem-buffer-limit 2GiB --mem-blob-max 128MiB --disk-buffer-limit 8GiB
+          --progress-interval 15s --heartbeat-interval 30s --stall-timeout 90s
+          --auth ./sync-tool/auth.json --images builds/stack/singbox/singbox.yml

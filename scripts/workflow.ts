@@ -7,6 +7,7 @@ export interface Step {
 
 export interface Job {
   "runs-on": string;
+  "timeout-minutes"?: number;
   needs?: string[];
   steps: Step[];
 }
@@ -80,13 +81,14 @@ export function buildJob(): Job {
 export function syncJob(): Job {
   return {
     "runs-on": "ubuntu-latest",
+    "timeout-minutes": 60,
     needs: [],
     steps: [
       { name: "检出代码", uses: "actions/checkout@v7" },
       { name: "准备同步工具", run: "bash ./sync-tool/tools.sh" },
       {
         name: "搬回国内",
-        run: "./image-syncer -r 5 --proc 16 --auth ./sync-tool/auth.json --images ${syncConfigFile}",
+        run: "./image-syncer -r 5 --upload-retries 3 --proc 8 --blob-proc 4 --mem-buffer-limit 2GiB --mem-blob-max 128MiB --disk-buffer-limit 8GiB --progress-interval 15s --heartbeat-interval 30s --stall-timeout 90s --auth ./sync-tool/auth.json --images ${syncConfigFile}",
       },
     ],
   };

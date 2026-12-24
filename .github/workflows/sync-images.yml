@@ -22,6 +22,7 @@ permissions:
 jobs:
   sync-images-p37:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - name: 检出代码
         uses: actions/checkout@v7
@@ -35,9 +36,10 @@ jobs:
           restore-keys: |
             image-syncer-p37-
       - name: 同步 p37 镜像
-        run: ./image-syncer -r 5 --proc 20 --blob-proc 10 --cache-file .image-syncer-cache/p37.json --cache-mode digest --cache-ttl 168h --auth ./sync-tool/auth-sync.json --images sync/p37.yml
+        run: ./image-syncer -r 5 --upload-retries 3 --proc 16 --blob-proc 6 --mem-buffer-limit 2GiB --mem-blob-max 128MiB --disk-buffer-limit 8GiB --progress-interval 15s --heartbeat-interval 30s --stall-timeout 90s --cache-file .image-syncer-cache/p37.json --cache-mode digest --cache-ttl 168h --auth ./sync-tool/auth-sync.json --images sync/p37.yml
   sync-images-other:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - name: 检出代码
         uses: actions/checkout@v7
@@ -51,4 +53,4 @@ jobs:
           restore-keys: |
             image-syncer-other-
       - name: 同步其他镜像
-        run: ./image-syncer -r 5 --proc 20 --blob-proc 10 --cache-file .image-syncer-cache/other.json --cache-mode digest --cache-ttl 168h --auth ./sync-tool/auth-sync.json --images sync/other.yml
+        run: ./image-syncer -r 5 --upload-retries 3 --proc 16 --blob-proc 6 --mem-buffer-limit 2GiB --mem-blob-max 128MiB --disk-buffer-limit 8GiB --progress-interval 15s --heartbeat-interval 30s --stall-timeout 90s --cache-file .image-syncer-cache/other.json --cache-mode digest --cache-ttl 168h --auth ./sync-tool/auth-sync.json --images sync/other.yml
