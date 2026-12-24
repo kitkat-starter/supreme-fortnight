@@ -90,12 +90,12 @@ function genBuildJob(wf: WorkflowConfig): Job {
   return job;
 }
 
-/** 填充 sync-back job：needs 指向 build，委托仓库内 sync-tool/sync.sh 执行 */
+/** 填充 sync-back job：needs 指向 build，委托 sync-tool/trigger-woodpecker.py 触发接力同步 */
 function genSyncJob(wf: WorkflowConfig): Job {
   const job = syncJob();
   job.needs = [wf.buildJobName];
   job.steps[job.steps.length - 1].run =
-    `bash ./sync-tool/sync.sh ${wf.syncConfigFile}`;
+    `python3 ./sync-tool/trigger-woodpecker.py ${wf.syncConfigFile}`;
   return job;
 }
 

@@ -44,14 +44,15 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
   sync-back:
-    runs-on:
-      - self-hosted
-      - image-syncer
-    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     needs:
       - build-builds-stack-softflowd
     steps:
       - name: 检出代码
         uses: actions/checkout@v7
-      - name: 搬回国内
-        run: bash ./sync-tool/sync.sh builds/stack/softflowd/softflowd.yml
+      - name: 触发 Woodpecker 接力同步
+        env:
+          WPK_TOKEN: ${{ secrets.WPK_TOKEN }}
+        run: python3 ./sync-tool/trigger-woodpecker.py
+          builds/stack/softflowd/softflowd.yml

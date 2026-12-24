@@ -2,6 +2,7 @@ export interface Step {
   name?: string;
   uses?: string;
   run?: string;
+  env?: Record<string, string>;
   with?: Record<string, unknown>;
 }
 
@@ -80,14 +81,17 @@ export function buildJob(): Job {
 
 export function syncJob(): Job {
   return {
-    "runs-on": ["self-hosted", "image-syncer"],
-    "timeout-minutes": 60,
+    "runs-on": "ubuntu-latest",
+    "timeout-minutes": 5,
     needs: [],
     steps: [
       { name: "检出代码", uses: "actions/checkout@v7" },
       {
-        name: "搬回国内",
-        run: "bash ./sync-tool/sync.sh ${syncConfigFile}",
+        name: "触发 Woodpecker 接力同步",
+        env: {
+          WPK_TOKEN: "${{ secrets.WPK_TOKEN }}",
+        },
+        run: "python3 ./sync-tool/trigger-woodpecker.py ${syncConfigFile}",
       },
     ],
   };
