@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""Trigger Woodpecker CI relay sync pipeline for each mapping in a sync-config file."""
+"""Trigger a single Woodpecker CI relay sync pipeline for all mappings in a sync-config file."""
 
 import json
 import os
+import pathlib
 import sys
 import time
 import urllib.error
 import urllib.request
 
 
-def parse_mappings(path: str) -> list[tuple[str, str]]:
-    mappings: list[tuple[str, str]] = []
+def parse_mappings(path: str) -> dict[str, str]:
+    mappings: dict[str, str] = {}
     with open(path, "r", encoding="utf-8") as fh:
         for raw_line in fh:
             line = raw_line.strip()
@@ -20,7 +21,7 @@ def parse_mappings(path: str) -> list[tuple[str, str]]:
             if ": " not in line:
                 raise ValueError(f"Invalid mapping line in {path}: {raw_line!r}")
             src, dst = line.split(": ", 1)
-            mappings.append((src.strip().strip("'\""), dst.strip().strip("'\"")))
+            mappings[src.strip().strip("'\"")] = dst.strip().strip("'\"")
     if not mappings:
         raise ValueError(f"No image mappings found in {path}")
     return mappings
@@ -31,8 +32,8 @@ def trigger_pipeline(
     repo_id: str,
     token: str,
     branch: str,
-    src_image: str,
-    dst_image: str,
+    mappings: dict[str, str],
+    cache_name: str,
     retries: int = 3,
 ) -> dict:
     url = f"{server.rstrip('/')}/api/repos/{repo_id}/pipelines"
@@ -40,8 +41,8 @@ def trigger_pipeline(
         {
             "branch": branch,
             "variables": {
-                "SRC_IMAGE": src_image,
-                "DST_IMAGE": dst_image,
+                "SYNC_IMAGES": json.dumps(mappings, separators=(",", ":")),
+                "CACHE_NAME": cache_name,
             },
         }
     ).encode("utf-8")
@@ -55,7 +56,7 @@ def trigger_pipeline(
             headers={
                 "Authorization": f"Bearer {token}",
                 "Content-Type": "application/json",
-                "User-Agent": "image-build-relay-trigger/1.0",
+                "User-Agent": "image-build-relay-trigger/2.0",
             },
         )
         try:
@@ -67,7 +68,7 @@ def trigger_pipeline(
             if isinstance(err, urllib.error.HTTPError):
                 detail = err.read().decode("utf-8", errors="replace")
             print(
-                f"[attempt {attempt}/{retries}] trigger failed for {src_image}: {err} {detail}",
+                f"[attempt {attempt}/{retries}] trigger failed ({cache_name}): {err} {detail}",
                 file=sys.stderr,
             )
             if attempt < retries:
@@ -80,6 +81,7 @@ def main() -> int:
         print(f"Usage: {sys.argv[0]} <sync-config.yaml>", file=sys.stderr)
         return 2
 
+    config_path = sys.argv[1]
     token = os.environ.get("WPK_TOKEN", "").strip()
     if not token:
         print("ERROR: WPK_TOKEN environment variable is required", file=sys.stderr)
@@ -88,15 +90,17 @@ def main() -> int:
     server = os.environ.get("WPK_SERVER", "https://wpk.misakacloud.dev").strip()
     repo_id = os.environ.get("WPK_REPO_ID", "1").strip()
     branch = os.environ.get("WPK_BRANCH", "main").strip()
+    cache_name = os.environ.get("WPK_CACHE_NAME", "").strip() or pathlib.Path(config_path).stem
 
-    mappings = parse_mappings(sys.argv[1])
-    for src_image, dst_image in mappings:
-        result = trigger_pipeline(server, repo_id, token, branch, src_image, dst_image)
-        number = result.get("number")
-        status = result.get("status")
-        pipeline_url = f"{server.rstrip('/')}/repos/{repo_id}/pipeline/{number}"
-        print(f"Triggered relay sync: {src_image} -> {dst_image}")
-        print(f"Woodpecker pipeline #{number} ({status}): {pipeline_url}")
+    mappings = parse_mappings(config_path)
+    result = trigger_pipeline(server, repo_id, token, branch, mappings, cache_name)
+    number = result.get("number")
+    status = result.get("status")
+    pipeline_url = f"{server.rstrip('/')}/repos/{repo_id}/pipeline/{number}"
+    print(f"Triggered batch relay sync ({len(mappings)} item(s), cache={cache_name}):")
+    for src_image, dst_image in mappings.items():
+        print(f"  - {src_image} -> {dst_image}")
+    print(f"Woodpecker pipeline #{number} ({status}): {pipeline_url}")
 
     return 0
 
