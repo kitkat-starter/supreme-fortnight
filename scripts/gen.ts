@@ -12,6 +12,7 @@ import {
   workflowMain,
   buildJob,
   syncJob,
+  buildSyncCommand,
   type WorkflowMain,
   type Job,
 } from "./workflow";
@@ -90,12 +91,14 @@ function genBuildJob(wf: WorkflowConfig): Job {
   return job;
 }
 
-/** 填充 sync-back job：needs 指向 build，末步替换为实际同步命令（等价于原 genSyncJob） */
-function genSyncJob(wf: WorkflowConfig): Job {
+/** 填充 sync-back job：needs 指向 build，内联映射与鉴权配置，免 checkout 与在线下载 */
+function genSyncJob(scan: ScanConfig, tag: string, wf: WorkflowConfig): Job {
   const job = syncJob();
   job.needs = [wf.buildJobName];
-  job.steps[job.steps.length - 1].run =
-    `./image-syncer -r 5 --upload-retries 3 --proc "\${SYNCER_PROC:-4}" --blob-proc "\${SYNCER_BLOB_PROC:-2}" --pull-threads "\${SYNCER_PULL_THREADS:-6}" --pull-chunk-size "\${SYNCER_PULL_CHUNK_SIZE:-8MiB}" --mem-buffer-limit "\${SYNCER_MEM_LIMIT:-0}" --mem-blob-max "\${SYNCER_MEM_BLOB_MAX:-0}" --disk-buffer-limit "\${SYNCER_DISK_LIMIT:-4GiB}" \${SYNCER_TEMP_DIR:+--temp-dir "$SYNCER_TEMP_DIR"} \${SYNCER_REGISTRIES_CONF:+--registries-conf "$SYNCER_REGISTRIES_CONF"} \${SYNCER_CACHE_DIR:+--cache-file "$SYNCER_CACHE_DIR/sync-back.json" --cache-mode digest --cache-ttl 168h} --progress-interval 15s --heartbeat-interval 30s --stall-timeout 90s --auth ./sync-tool/auth.json --images ${wf.syncConfigFile}`;
+  job.steps[job.steps.length - 1].run = buildSyncCommand(
+    `${scan.registry}:${tag}`,
+    `${scan.mirror}:${tag}`,
+  );
   return job;
 }
 
@@ -127,7 +130,7 @@ for (const scan of config.paths) {
 
     const main = genWorkflowMain(scan, cfg);
     main.jobs[cfg.buildJobName] = genBuildJob(cfg);
-    main.jobs["sync-back"] = genSyncJob(cfg);
+    main.jobs["sync-back"] = genSyncJob(scan, tag, cfg);
 
     writeFileSync(cfg.workflowFileName, YAML.stringify(main));
     writeFileSync(cfg.syncConfigFile, YAML.stringify(genSyncConfig(scan, tag)));

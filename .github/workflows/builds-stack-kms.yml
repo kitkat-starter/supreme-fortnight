@@ -51,12 +51,37 @@ jobs:
     needs:
       - build-builds-stack-kms
     steps:
-      - name: 检出代码
-        uses: actions/checkout@v7
-      - name: 准备同步工具
-        run: bash ./sync-tool/tools.sh
       - name: 搬回国内
-        run: ./image-syncer -r 5 --upload-retries 3 --proc "${SYNCER_PROC:-4}"
+        run: >-
+          set -euo pipefail
+
+          SYNCER="${SYNCER_BIN:-/opt/syncer/image-syncer}"
+
+          if [ ! -x "$SYNCER" ]; then SYNCER="$(command -v image-syncer)"; fi
+
+          AUTH_FILE="$(mktemp)"
+
+          IMAGES_FILE="$(mktemp)"
+
+          trap 'rm -f "$AUTH_FILE" "$IMAGES_FILE"' EXIT
+
+          cat <<'EOF' > "$AUTH_FILE"
+
+          {
+            "ccr.ccs.tencentyun.com": { "username": "${TKE_USERNAME}", "password": "${TKE_PASSWORD}" },
+            "ghcr.io": { "username": "${GHCR_USERNAME}", "password": "${GHCR_PASSWORD}" },
+            "registry.hub.docker.com": { "username": "${HUB_USERNAME}", "password": "${HUB_PASSWORD}" }
+          }
+
+          EOF
+
+          cat <<'EOF' > "$IMAGES_FILE"
+
+          ghcr.io/chisaato/stack:kms: ccr.ccs.tencentyun.com/karasu/stck:kms
+
+          EOF
+
+          "$SYNCER" -r 5 --upload-retries 3 --proc "${SYNCER_PROC:-4}"
           --blob-proc "${SYNCER_BLOB_PROC:-2}" --pull-threads
           "${SYNCER_PULL_THREADS:-6}" --pull-chunk-size
           "${SYNCER_PULL_CHUNK_SIZE:-8MiB}" --mem-buffer-limit
@@ -66,5 +91,5 @@ jobs:
           ${SYNCER_REGISTRIES_CONF:+--registries-conf "$SYNCER_REGISTRIES_CONF"}
           ${SYNCER_CACHE_DIR:+--cache-file "$SYNCER_CACHE_DIR/sync-back.json"
           --cache-mode digest --cache-ttl 168h} --progress-interval 15s
-          --heartbeat-interval 30s --stall-timeout 90s --auth
-          ./sync-tool/auth.json --images builds/stack/kms/kms.yml
+          --heartbeat-interval 30s --stall-timeout 90s --auth "$AUTH_FILE"
+          --images "$IMAGES_FILE"
